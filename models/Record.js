@@ -30,8 +30,21 @@ const recordSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );
+
+// Exclude soft-deleted records by default
+recordSchema.pre(/^find/, function () {
+  if (this.getFilter().includeDeleted) {
+    delete this.getFilter().includeDeleted;
+  } else {
+    this.where({ isDeleted: false });
+  }
+});
 
 module.exports = mongoose.model("Record", recordSchema);

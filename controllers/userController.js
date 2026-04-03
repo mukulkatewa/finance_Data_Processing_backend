@@ -30,7 +30,7 @@ exports.updateRole = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { role: req.body.role },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).select("-password");
 
     if (!user) return res.status(404).json({ error: "User not found" });
@@ -50,7 +50,7 @@ exports.updateStatus = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { status: req.body.status },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).select("-password");
 
     if (!user) return res.status(404).json({ error: "User not found" });

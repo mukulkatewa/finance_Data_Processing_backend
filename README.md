@@ -124,6 +124,7 @@ The server will start at `http://localhost:3000`.
 **Filtering records:** Use query parameters:
 - `type` — filter by `income` or `expense`
 - `category` — filter by category name
+- `search` — keyword search across category and description (case-insensitive)
 - `startDate` / `endDate` — filter by date range (ISO 8601 format)
 - `page` / `limit` — pagination (default: page 1, limit 20)
 
@@ -156,6 +157,7 @@ The server will start at `http://localhost:3000`.
 | date        | Date     | Yes      | ISO 8601 format          |
 | description | String   | No       |                          |
 | createdBy   | ObjectId | Yes      | Reference to User (auto-set) |
+| isDeleted   | Boolean  | No       | Soft delete flag (default: false) |
 
 ## Error Handling
 
@@ -166,6 +168,7 @@ The API returns appropriate HTTP status codes:
 - `403` — Insufficient permissions (role-based)
 - `404` — Resource not found
 - `409` — Conflict (e.g., duplicate email)
+- `429` — Rate limit exceeded
 - `500` — Internal server error
 
 All error responses follow the format:
@@ -178,12 +181,32 @@ Validation errors return:
 { "errors": [{ "msg": "Field is required", "path": "fieldName", "location": "body" }] }
 ```
 
+## Optional Enhancements Included
+
+| Feature              | Details |
+|----------------------|---------|
+| Token authentication | JWT-based, 7-day expiry |
+| Pagination           | `page`/`limit` query params, default 20 per page |
+| Search support       | Keyword search on category and description |
+| Soft delete          | Records marked as deleted, excluded from all queries |
+| Rate limiting        | 100 requests per 15 min per IP (express-rate-limit) |
+| Integration tests    | 16 tests covering auth, RBAC, CRUD, search, soft delete |
+| API documentation    | README + detailed doc in `docs/` folder |
+
+## Running Tests
+
+```bash
+npm test
+```
+
+Tests use an in-memory MongoDB (mongodb-memory-server), so no external database is needed.
+
 ## Assumptions
 
 1. New users register with the `viewer` role by default. Only admins can change roles.
 2. Inactive users cannot log in or access any endpoint.
 3. All authenticated users must send a `Bearer <token>` in the Authorization header.
-4. Financial records are hard-deleted (no soft delete).
+4. Records use soft delete — they are flagged, not permanently removed.
 5. The first admin user needs to be created by updating the role directly in the database, or by registering and then updating via MongoDB shell:
    ```bash
    mongosh
@@ -191,12 +214,12 @@ Validation errors return:
    db.users.updateOne({ email: "admin@example.com" }, { $set: { role: "admin" } })
    ```
 6. Pagination defaults to 20 records per page.
-7. Dashboard aggregations run on all records (no user-specific filtering).
+7. Dashboard aggregations run on all non-deleted records (no user-specific filtering).
 
 ## Tradeoffs
 
-- **Simplicity over complexity:** Kept the codebase minimal and readable. No unnecessary abstractions or over-engineering.
-- **No soft delete:** Used hard delete for records to keep it simple. Could be added by adding a `deleted` flag.
+- **Simplicity over complexity:** Kept the codebase minimal and readable. No unnecessary abstractions.
+- **Soft delete over hard delete:** Records are flagged instead of removed, allowing potential recovery.
 - **No refresh tokens:** Single JWT with 7-day expiry. A production system would use refresh tokens.
-- **No rate limiting:** Not implemented to keep scope focused. Would be needed in production.
+- **Global rate limit:** Applied uniformly to all routes. A production system might have different limits per endpoint.
 - **Aggregation pipelines:** Used MongoDB aggregation for dashboard summaries which is efficient but could be cached for high-traffic scenarios.

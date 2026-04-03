@@ -24,6 +24,12 @@ exports.getAll = async (req, res) => {
 
     if (req.query.type) filter.type = req.query.type;
     if (req.query.category) filter.category = req.query.category;
+    if (req.query.search) {
+      filter.$or = [
+        { category: { $regex: req.query.search, $options: "i" } },
+        { description: { $regex: req.query.search, $options: "i" } },
+      ];
+    }
     if (req.query.startDate || req.query.endDate) {
       filter.date = {};
       if (req.query.startDate) filter.date.$gte = new Date(req.query.startDate);
@@ -78,7 +84,7 @@ exports.update = async (req, res) => {
 
   try {
     const record = await Record.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
     if (!record) return res.status(404).json({ error: "Record not found" });
@@ -90,9 +96,13 @@ exports.update = async (req, res) => {
 
 exports.delete = async (req, res) => {
   try {
-    const record = await Record.findByIdAndDelete(req.params.id);
+    const record = await Record.findByIdAndUpdate(
+      req.params.id,
+      { isDeleted: true },
+      { returnDocument: "after" }
+    );
     if (!record) return res.status(404).json({ error: "Record not found" });
-    res.json({ message: "Record deleted" });
+    res.json({ message: "Record deleted (soft)" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

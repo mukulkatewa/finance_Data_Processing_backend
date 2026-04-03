@@ -3,6 +3,7 @@ const Record = require("../models/Record");
 exports.getSummary = async (req, res) => {
   try {
     const [totals] = await Record.aggregate([
+      { $match: { isDeleted: { $ne: true } } },
       {
         $group: {
           _id: null,
@@ -30,6 +31,7 @@ exports.getSummary = async (req, res) => {
 exports.getCategoryTotals = async (req, res) => {
   try {
     const result = await Record.aggregate([
+      { $match: { isDeleted: { $ne: true } } },
       {
         $group: {
           _id: { category: "$category", type: "$type" },
@@ -56,6 +58,7 @@ exports.getCategoryTotals = async (req, res) => {
 exports.getMonthlyTrends = async (req, res) => {
   try {
     const result = await Record.aggregate([
+      { $match: { isDeleted: { $ne: true } } },
       {
         $group: {
           _id: {
